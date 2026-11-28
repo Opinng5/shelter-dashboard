@@ -1,7 +1,7 @@
 """Olah data karyawan dan susun HTML dashboard.
 
 File ini tidak memakai Streamlit, jadi bisa diuji terpisah:
-    python core.py            -> membuat preview.html dari data cadangan
+    python core.py            -> membuat preview.html dari data cadangan (data bersih + clustering)
 """
 from __future__ import annotations
 
@@ -45,6 +45,125 @@ def read_google_sheet(url: str) -> pd.DataFrame:
 
 def read_local() -> pd.DataFrame:
     return pd.read_excel(LOCAL_FILE, sheet_name=SHEET_NAME, dtype={"NIK": str})
+
+
+# Kolom tabel MySQL `data_karyawan` -> judul kolom asli di spreadsheet.
+# Dengan begitu fungsi prepare() di bawah tetap dipakai apa adanya.
+DB_TABLE = "data_karyawan"
+DB_COLUMNS = {
+    "no": "NO", "nama_lengkap": "NAMA LENGKAP", "doj": "DOJ", "site": "SITE", "status": "STATUS",
+    "tipe_kontrak": "TIPE KONTRAK", "end": "END", "kab_kota": "KAB KOTA", "posisi": "POSISI",
+    "tanggal_lahir": "TANGGAL LAHIR", "jenis_kelamin": "JENIS KELAMIN",
+}
+# Salinan isi database (data bersih + hasil clustering) untuk Streamlit Cloud yang tidak bisa membaca Laragon
+CLEAN_FILE = BASE / "data" / "DATA_BERSIH_CLUSTERING.xlsx"
+
+
+def _connect(cfg: dict):
+    import pymysql  # diimpor di sini supaya `python core.py` tetap jalan tanpa pymysql
+
+    return pymysql.connect(
+        host=cfg.get("host", "127.0.0.1"), port=int(cfg.get("port", 3306)),
+        user=cfg.get("user", "root"), password=cfg.get("password", ""),
+        database=cfg.get("database", "shelter_dashboard"),
+        charset="utf8mb4", connect_timeout=5, read_timeout=30,
+    )
+
+
+def _query(conn, sql: str) -> pd.DataFrame:
+    with conn.cursor() as cur:
+        cur.execute(sql)
+        cols = [d[0] for d in cur.description]
+        return pd.DataFrame(list(cur.fetchall()), columns=cols)
+
+
+def read_mysql(cfg: dict) -> pd.DataFrame:
+    """Baca tabel data_karyawan (data bersih) dari MySQL. Hanya kolom yang dipakai dashboard yang diambil."""
+    cols = ", ".join(f"`{c}`" for c in DB_COLUMNS)
+    conn = _connect(cfg)
+    try:
+        df = _query(conn, f"SELECT {cols} FROM `{DB_TABLE}` ORDER BY `id`")
+    finally:
+        conn.close()
+    return df.rename(columns=DB_COLUMNS)
+
+
+def read_clean_file() -> pd.DataFrame:
+    """Cadangan: data bersih yang sama dengan isi tabel data_karyawan."""
+    df = pd.read_excel(CLEAN_FILE, sheet_name=DB_TABLE, usecols=list(DB_COLUMNS), dtype={"nik": str})
+    return df[list(DB_COLUMNS)].rename(columns=DB_COLUMNS)
+
+
+# ---------------------------------------------------------------- hasil clustering
+CLUSTER_SQL = {
+    "hasil": "SELECT `klaster`, `kelompok_status`, `jenis_kontrak`, `jenis_kelamin`, `area`, `kelompok_posisi`, `pc1`, `pc2` "
+             "FROM `v_hasil_klaster` ORDER BY `karyawan_id`",
+    "profil": "SELECT * FROM `profil_klaster` ORDER BY `klaster`",
+    "evaluasi": "SELECT * FROM `evaluasi_k` ORDER BY `k`",
+    "parameter": "SELECT `parameter`, `nilai` FROM `parameter_model`",
+    "validasi": "SELECT `aturan`, `jumlah_baris` FROM `validasi_data` ORDER BY `id`",
+}
+CLUSTER_SHEETS = {"hasil": "v_hasil_klaster", "profil": "profil_klaster", "evaluasi": "evaluasi_k",
+                  "parameter": "parameter_model", "validasi": "validasi_data"}
+STATUS_ORDER = ["AKTIF", "RESIGN", "KONTRAK BERAKHIR", "DIBERHENTIKAN", "NON AKTIF"]
+
+
+def read_cluster_mysql(cfg: dict) -> dict:
+    conn = _connect(cfg)
+    try:
+        return {k: _query(conn, q) for k, q in CLUSTER_SQL.items()}
+    finally:
+        conn.close()
+
+
+def read_cluster_file() -> dict:
+    t = {k: pd.read_excel(CLEAN_FILE, sheet_name=s) for k, s in CLUSTER_SHEETS.items()}
+    t["hasil"] = t["hasil"][["klaster", "kelompok_status", "jenis_kontrak", "jenis_kelamin", "area", "kelompok_posisi", "pc1", "pc2"]]
+    t["parameter"] = t["parameter"][["parameter", "nilai"]]
+    return t
+
+
+def cluster_payload(t: dict) -> dict:
+    """Ringkas tabel hasil clustering menjadi data kecil untuk halaman Clustering."""
+    h = t["hasil"].copy()
+    h["klaster"] = h["klaster"].astype(int)
+    h[["pc1", "pc2"]] = h[["pc1", "pc2"]].astype(float)
+    prof = t["profil"].copy()
+    ev = t["evaluasi"].copy()
+    par = dict(zip(t["parameter"]["parameter"], t["parameter"]["nilai"].astype(str)))
+
+    def pct(col, nilai):
+        return (h.groupby("klaster")[col].apply(lambda s: (s == nilai).mean() * 100)).round(1)
+
+    status = (pd.crosstab(h["klaster"], h["kelompok_status"], normalize="index") * 100)
+    status = status.reindex(columns=STATUS_ORDER, fill_value=0).round(1)
+    kontrak, laki, jatim = pct("jenis_kontrak", "PKWT"), pct("jenis_kelamin", "Laki-laki"), pct("area", "Jawa Timur")
+
+    cl = []
+    for _, r in prof.iterrows():
+        k = int(r["klaster"])
+        pos = h.loc[h["klaster"] == k, "kelompok_posisi"].value_counts(normalize=True).head(3) * 100
+        cl.append({
+            "id": k, "nama": str(r["nama_klaster"]), "n": int(r["jumlah"]),
+            "usia": float(r["usia"]), "mk": float(r["masa_kerja"]), "upah": float(r["upah_juta"]),
+            "dur": float(r["durasi_kontrak"]), "pkhl": float(r["pkhl_persen"]), "pr": float(r["perempuan_persen"]),
+            "akt": float(r["aktif_persen"]), "res": float(r["resign_persen"]),
+            "z": [round(float(r[c]), 2) for c in ("z_usia", "z_masa_kerja", "z_upah", "z_durasi")],
+            "ciri": str(r.get("ciri") or ""), "reko": str(r.get("rekomendasi") or ""),
+            "pos": [[n, round(float(v), 1)] for n, v in pos.items()],
+            "st": [float(v) for v in status.loc[k]],
+            "kom": [float(kontrak.get(k, 0)), float(laki.get(k, 0)), float(jatim.get(k, 0))],
+        })
+    return {
+        "k": [int(v) for v in ev["k"]], "biaya": [round(float(v), 1) for v in ev["biaya"]],
+        "sil": [round(float(v), 4) for v in ev["silhouette"]],
+        "kp": int(ev.loc[ev["terpilih"].astype(int) == 1, "k"].iloc[0]),
+        "cl": cl, "st": STATUS_ORDER,
+        "pts": [[round(a, 3), round(b, 3), k] for a, b, k in zip(h["pc1"], h["pc2"], h["klaster"])],
+        "var": [float(par.get("pca_var_pc1", 0)), float(par.get("pca_var_pc2", 0))],
+        "n": len(h), "gamma": par.get("gamma", ""),
+        "val": [[str(a), int(b)] for a, b in zip(t["validasi"]["aturan"], t["validasi"]["jumlah_baris"])],
+    }
 
 
 # ---------------------------------------------------------------- pembersihan
@@ -167,8 +286,7 @@ _IMG_CACHE: dict[str, str] = {}
 def build_html(data: dict, today: dt.date, sumber: str) -> str:
     if not _IMG_CACHE:
         for key, f in {"HERO": "hero.jpg", "LOGO_TUTWURI": "logo_tutwuri.png", "LOGO_UPN": "logo_upn.png",
-                       "LOGO_BLU": "logo_blu.png", "GEDUNG_UPN": "gedung_upn.jpg",
-                       "LOGO_SHELTER": "logo_shelter.jpg"}.items():
+                       "LOGO_BLU": "logo_blu.png", "GEDUNG_UPN": "gedung_upn.jpg"}.items():
             _IMG_CACHE[key] = _uri(f)
     html = TEMPLATE.read_text(encoding="utf-8")
     for k, v in _IMG_CACHE.items():
@@ -200,7 +318,8 @@ def data_hash(data: dict) -> str:
 
 if __name__ == "__main__":
     today = dt.date(2026, 10, 29)
-    d = prepare(read_local(), today)
+    d = prepare(read_clean_file(), today)
+    d["c"] = cluster_payload(read_cluster_file())
     out = BASE / "preview.html"
-    out.write_text(build_html(d, today, "File cadangan (data/DATABASE_LABOUR_KARYAWAN.xlsx)"), encoding="utf-8")
+    out.write_text(build_html(d, today, "File cadangan (data/DATA_BERSIH_CLUSTERING.xlsx)"), encoding="utf-8")
     print(len(d["r"]), "baris ->", out)
