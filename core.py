@@ -13,6 +13,7 @@ import json
 import re
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 BASE = Path(__file__).parent
@@ -96,15 +97,20 @@ def read_clean_file() -> pd.DataFrame:
 
 # ---------------------------------------------------------------- hasil clustering
 CLUSTER_SQL = {
-    "hasil": "SELECT `klaster`, `kelompok_status`, `jenis_kontrak`, `jenis_kelamin`, `area`, `kelompok_posisi`, `pc1`, `pc2` "
-             "FROM `v_hasil_klaster` ORDER BY `karyawan_id`",
+    "hasil": "SELECT `klaster`, `kelompok_status`, `jenis_kontrak`, `jenis_kelamin`, `area`, `kelompok_posisi`, "
+             "`usia`, `masa_kerja`, `upah_bulanan`, `durasi_kontrak`, `pc1`, `pc2` FROM `v_hasil_klaster` ORDER BY `karyawan_id`",
     "profil": "SELECT * FROM `profil_klaster` ORDER BY `klaster`",
     "evaluasi": "SELECT * FROM `evaluasi_k` ORDER BY `k`",
     "parameter": "SELECT `parameter`, `nilai` FROM `parameter_model`",
     "validasi": "SELECT `aturan`, `jumlah_baris` FROM `validasi_data` ORDER BY `id`",
+    "kualitas": "SELECT `kolom`, `kosong`, `persen_kosong` FROM `kualitas_data` ORDER BY `id`",
+    "analisis": "SELECT `usia`, `masa_kerja`, `upah_bulanan`, `durasi_kontrak`, `jenis_kelamin`, `jenis_kontrak`, `area`, "
+                "`status_perkawinan`, `kelompok_posisi`, `kelompok_status`, `kelompok_usia`, `klien`, YEAR(`doj`) AS `tahun_masuk` "
+                "FROM `data_karyawan` ORDER BY `id`",
 }
 CLUSTER_SHEETS = {"hasil": "v_hasil_klaster", "profil": "profil_klaster", "evaluasi": "evaluasi_k",
-                  "parameter": "parameter_model", "validasi": "validasi_data"}
+                  "parameter": "parameter_model", "validasi": "validasi_data", "kualitas": "kualitas_data",
+                  "analisis": "data_analisis"}
 STATUS_ORDER = ["AKTIF", "RESIGN", "KONTRAK BERAKHIR", "DIBERHENTIKAN", "NON AKTIF"]
 
 
@@ -118,7 +124,8 @@ def read_cluster_mysql(cfg: dict) -> dict:
 
 def read_cluster_file() -> dict:
     t = {k: pd.read_excel(CLEAN_FILE, sheet_name=s) for k, s in CLUSTER_SHEETS.items()}
-    t["hasil"] = t["hasil"][["klaster", "kelompok_status", "jenis_kontrak", "jenis_kelamin", "area", "kelompok_posisi", "pc1", "pc2"]]
+    t["hasil"] = t["hasil"][["klaster", "kelompok_status", "jenis_kontrak", "jenis_kelamin", "area", "kelompok_posisi",
+                             "usia", "masa_kerja", "upah_bulanan", "durasi_kontrak", "pc1", "pc2"]]
     t["parameter"] = t["parameter"][["parameter", "nilai"]]
     return t
 
@@ -163,6 +170,80 @@ def cluster_payload(t: dict) -> dict:
         "var": [float(par.get("pca_var_pc1", 0)), float(par.get("pca_var_pc2", 0))],
         "n": len(h), "gamma": par.get("gamma", ""),
         "val": [[str(a), int(b)] for a, b in zip(t["validasi"]["aturan"], t["validasi"]["jumlah_baris"])],
+        "eda": eda_payload(t, h),
+    }
+
+
+# ---------------------------------------------------------------- grafik praproses & EDA
+NUM = [("usia", "Usia (tahun)"), ("masa_kerja", "Masa Kerja (tahun)"),
+       ("upah_bulanan", "Upah Setara Bulanan (Rp juta)"), ("durasi_kontrak", "Durasi Kontrak (bulan)")]
+STATUS6 = STATUS_ORDER + ["BATAL / BELUM JOIN"]
+
+
+def _box(s: pd.Series) -> dict:
+    """Statistik boxplot: kuartil, batas IQR, ujung whisker, dan jumlah outlier."""
+    s = pd.to_numeric(s, errors="coerce").dropna()
+    q1, med, q3 = s.quantile([0.25, 0.5, 0.75])
+    lo, hi = q1 - 1.5 * (q3 - q1), q3 + 1.5 * (q3 - q1)
+    dalam = s[(s >= lo) & (s <= hi)]
+    r = lambda v: round(float(v), 3)
+    return {"q1": r(q1), "med": r(med), "q3": r(q3), "lo": r(lo), "hi": r(hi), "wlo": r(dalam.min()), "whi": r(dalam.max()),
+            "min": r(s.min()), "max": r(s.max()), "out": int(((s < lo) | (s > hi)).sum()), "n": int(len(s))}
+
+
+def _hist(s: pd.Series, bins: int = 24, atas: float | None = None) -> dict:
+    s = pd.to_numeric(s, errors="coerce").dropna()
+    a, b = float(s.min()), float(atas if atas is not None else s.max())
+    cnt, edges = np.histogram(s.clip(upper=b), bins=bins, range=(a, b))
+    return {"e": [round(float(v), 3) for v in edges], "c": [int(v) for v in cnt], "med": round(float(s.median()), 2),
+            "potong": int((s > b).sum())}
+
+
+def eda_payload(t: dict, h: pd.DataFrame) -> dict:
+    a = t["analisis"].copy()
+    for c, _ in NUM:
+        a[c] = pd.to_numeric(a[c], errors="coerce").astype(float)
+    a["upah_bulanan"] = a["upah_bulanan"] / 1e6
+    hh = h.copy()
+    for c, _ in NUM:
+        hh[c] = pd.to_numeric(hh[c], errors="coerce").astype(float)
+    hh["upah_bulanan"] = hh["upah_bulanan"] / 1e6
+
+    kual = t["kualitas"].copy()
+    kual["persen_kosong"] = kual["persen_kosong"].astype(float)
+    kual = kual[kual["kosong"].astype(int) > 0].sort_values("persen_kosong", ascending=False)
+
+    def hitung(col):
+        return [[str(k), int(v)] for k, v in a[col].value_counts().items()]
+
+    st_kontrak = (pd.crosstab(a["jenis_kontrak"], a["kelompok_status"], normalize="index") * 100).reindex(columns=STATUS6, fill_value=0)
+    res_usia = a.assign(r=a["kelompok_status"].eq("RESIGN")).groupby("kelompok_usia")["r"].mean() * 100
+    res_usia = res_usia.reindex([u for u in ["<=25", "26-35", "36-45", ">45"] if u in res_usia.index])
+    urut_pos = a.groupby("kelompok_posisi")["upah_bulanan"].median().sort_values(ascending=False).index
+    korelasi = a[[c for c, _ in NUM]].corr(method="spearman")
+    klaster = sorted(hh["klaster"].unique())
+    pos_cl = pd.crosstab(hh["kelompok_posisi"], hh["klaster"], normalize="columns") * 100
+    pos_cl = pos_cl.reindex(hh["kelompok_posisi"].value_counts().index)
+
+    return {
+        "kual": [[str(k), float(p), int(n)] for k, p, n in zip(kual["kolom"], kual["persen_kosong"], kual["kosong"])],
+        "nkol": int(len(t["kualitas"])),
+        "num": [lb for _, lb in NUM],
+        "out": [_box(a[c]) for c, _ in NUM],
+        "hist": [_hist(a[c], atas=(float(a[c].quantile(0.995)) * 1.3 if c == "upah_bulanan" else None)) for c, _ in NUM],
+        "kat": [[lb, hitung(c)] for c, lb in [("jenis_kelamin", "Jenis Kelamin"), ("jenis_kontrak", "Jenis Kontrak"),
+                                              ("area", "Area"), ("status_perkawinan", "Status Perkawinan")]],
+        "pos": hitung("kelompok_posisi"),
+        "tahun": [[int(k), int(v)] for k, v in a["tahun_masuk"].dropna().astype(int).value_counts().sort_index().items()],
+        "klien": [[str(k), int(v)] for k, v in a["klien"].value_counts().head(10).items()],
+        "st6": STATUS6,
+        "st_kontrak": [[str(k), [round(float(v), 1) for v in row]] for k, row in st_kontrak.iterrows()],
+        "mk_status": [[s_, _box(a.loc[a["kelompok_status"] == s_, "masa_kerja"])] for s_ in STATUS6 if (a["kelompok_status"] == s_).any()],
+        "upah_pos": [[p_, _box(a.loc[a["kelompok_posisi"] == p_, "upah_bulanan"])] for p_ in urut_pos],
+        "res_usia": [[str(k), round(float(v), 1)] for k, v in res_usia.items()],
+        "corr": [[round(float(v), 2) for v in row] for row in korelasi.values],
+        "cl_box": [[_box(hh.loc[hh["klaster"] == k, c]) for k in klaster] for c, _ in NUM],
+        "pos_cl": [[str(p_), [round(float(v), 1) for v in row]] for p_, row in pos_cl.iterrows()],
     }
 
 
