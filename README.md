@@ -19,7 +19,7 @@ Data bersih dan hasil clustering berasal dari notebook `Praproses_EDA_Clustering
 ## 1. Siapkan database MySQL (Laragon)
 1. Buka Laragon → **Start All** (MySQL harus menyala).
 2. Klik **Database** (HeidiSQL) atau buka phpMyAdmin di `http://localhost/phpmyadmin`.
-3. Impor file `database/shelter_dashboard.sql` (±4,3 MB). File ini otomatis membuat database
+3. Impor file `database/shelter_dashboard.sql` (±4,3 MB). Mengimpor ulang aman: tabel lama dihapus lalu dibuat lagi. File ini otomatis membuat database
    `shelter_dashboard` dengan isi berikut:
 
 | Tabel / view | Isi |
@@ -31,6 +31,7 @@ Data bersih dan hasil clustering berasal dari notebook `Praproses_EDA_Clustering
 | `evaluasi_k` | Biaya (Elbow) dan silhouette untuk k = 2 sampai 8 |
 | `parameter_model` | Pengaturan model (metode, k, gamma, fitur, tanggal acuan, dll.) |
 | `validasi_data` | Jumlah baris yang melanggar tiap aturan validasi |
+| `kualitas_data` | Tipe nilai, jumlah kosong, dan nilai unik tiap kolom data mentah |
 | `v_hasil_klaster` | View gabungan `hasil_klaster` + `data_karyawan` + `profil_klaster` |
 
 4. Kolom `data_karyawan` yang dibaca dashboard: `no`, `nama_lengkap`, `doj`, `site`, `status`, `tipe_kontrak`,
@@ -69,7 +70,7 @@ Browser akan terbuka di `http://localhost:8501`.
 ## Menu
 Beranda · Analisis Karyawan · Penempatan Klien (klik baris untuk memfilter dashboard) ·
 Perbandingan (dua klien berdampingan) · Data Karyawan (cari dan filter status) ·
-**Clustering** (Tahapan Praproses, Metode & Rumus, Penentuan Jumlah Klaster, Profil Klaster,
-Status & Rekomendasi) · Rekomendasi.
+**Clustering** (Tahapan · Kualitas Data · EDA Distribusi · EDA Hubungan · Rumus · Penentuan k ·
+Profil Klaster · Fitur per Klaster · Status & Rekomendasi) · Rekomendasi.
 
 Halaman Clustering dihitung dari seluruh data, jadi tidak ikut berubah saat filter periode/klien dipilih.
