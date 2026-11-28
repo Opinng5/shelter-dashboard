@@ -122,12 +122,12 @@ tr.click{cursor:pointer}
 #tip{position:fixed;z-index:50;pointer-events:none;background:#0B1F4D;color:#fff;border-radius:8px;padding:7px 10px;font:600 12.5px/1.35 var(--f);box-shadow:0 8px 20px rgba(11,31,77,.25);max-width:280px;opacity:0;transition:opacity .1s}
 #tip.on{opacity:1}
 /* clustering */
-#cTabs{left:249px;top:463px;width:1403px;height:40px;display:flex;align-items:center;gap:7px;padding:0 6px 0 10px}
+#cTabs{left:249px;top:463px;width:1403px;height:40px;display:flex;align-items:center;gap:6px;padding:0 6px 0 10px}
 #cTabs .t0{display:flex;align-items:center;gap:10px;font:700 16px var(--f);color:#14234A;white-space:nowrap}
 #cTabs .t0 .hic{position:static;width:30px;height:30px}
 #cTabs .t0 small{font:500 12.5px var(--f);color:#5E6B85}
 #cTabs .sp{flex:1}
-.ctab{height:30px;border:1px solid #DCE4EF;background:#fff;border-radius:8px;padding:0 12px;font:600 13px var(--f);color:#14234A;cursor:pointer;white-space:nowrap}
+.ctab{height:30px;border:1px solid #DCE4EF;background:#fff;border-radius:8px;padding:0 11px;font:600 12.8px var(--f);color:#14234A;cursor:pointer;white-space:nowrap}
 .ctab:hover{background:#F3F7FC}
 .ctab.on{background:linear-gradient(90deg,#3388E6 0%,#1D60CC 100%);border-color:transparent;color:#fff;box-shadow:0 4px 10px rgba(29,96,204,.3)}
 .cpan[hidden]{display:none!important}
@@ -149,6 +149,7 @@ tr.click{cursor:pointer}
 .ctb td{padding:4.5px 7px;max-width:none}
 .ctb tr.on td{background:#FFF4E0;font-weight:700}
 .ckp td{padding:3.5px 7px}.ckp th{padding:5px 7px}
+.ckp2{font-size:11.3px}.ckp2 td{padding:1.6px 7px;line-height:1.22}.ckp2 th{padding:2.5px 7px;font-size:10px}
 .cnote{margin:0;padding-left:16px;font:500 12.3px/1.45 var(--f);color:#33405F}
 .cnote li{margin-bottom:3px}
 .cbar{position:absolute;left:0;right:0;height:22px}
@@ -365,17 +366,89 @@ tr.click{cursor:pointer}
   <!-- ===== CLUSTERING ===== -->
   <div class="view" id="v-cluster" hidden>
     <div class="card" id="cTabs">
-      <div class="t0"><span class="hic"><svg><use href="#i-cluster"/></svg></span>Clustering Karyawan <small id="cSub"></small></div>
+      <div class="t0" id="cTitle"><span class="hic"><svg><use href="#i-cluster"/></svg></span>Clustering Karyawan</div>
       <span class="sp"></span>
-      <button class="ctab" data-t="tahap">Tahapan Praproses</button>
-      <button class="ctab" data-t="rumus">Metode &amp; Rumus</button>
-      <button class="ctab" data-t="k">Penentuan Jumlah Klaster</button>
+      <button class="ctab" data-t="tahap">Tahapan</button>
+      <button class="ctab" data-t="kual">Kualitas Data</button>
+      <button class="ctab" data-t="eda1">EDA Distribusi</button>
+      <button class="ctab" data-t="eda2">EDA Hubungan</button>
+      <button class="ctab" data-t="rumus">Rumus</button>
+      <button class="ctab" data-t="k">Penentuan k</button>
       <button class="ctab" data-t="profil">Profil Klaster</button>
+      <button class="ctab" data-t="fitur">Fitur per Klaster</button>
       <button class="ctab" data-t="hasil">Status &amp; Rekomendasi</button>
     </div>
 
     <!-- tahapan praproses (diisi script) -->
     <div class="cpan" id="cp-tahap"></div>
+
+
+    <!-- kualitas data (praproses) -->
+    <div class="cpan" id="cp-kual">
+      <div class="card" style="left:249px;top:513px;width:560px;height:407px">
+        <div class="hic"><svg><use href="#i-db"/></svg></div><div class="ht" style="left:66px">Persentase Nilai Kosong per Kolom (Data Mentah)</div>
+        <div class="abs" id="eKosong" style="left:0;right:0;top:58px;bottom:12px"></div>
+      </div>
+      <div class="card" style="left:822px;top:513px;width:830px;height:197px">
+        <div class="hic"><svg><use href="#i-bars"/></svg></div><div class="ht" style="left:66px">Sebaran Data Numerik dan Batas Outlier (IQR)</div>
+        <div class="leg" style="right:18px;top:20px;gap:14px"><span><i style="background:#1E6FE0;border-radius:2px"></i>Q1–Q3</span><span><i style="background:#E0393E;border-radius:2px"></i>batas IQR</span></div>
+        <svg class="abs" id="eOutlier" style="left:0;top:48px" width="830" height="146"></svg>
+      </div>
+      <div class="card" style="left:822px;top:723px;width:410px;height:197px">
+        <div class="hic"><svg><use href="#i-layers"/></svg></div><div class="ht" style="left:62px">Hasil Validasi Logika Data</div>
+        <div class="abs" id="eVal" style="left:14px;right:14px;top:48px;bottom:6px;overflow:hidden"></div>
+      </div>
+      <div class="card" style="left:1245px;top:723px;width:407px;height:197px">
+        <div class="hic"><svg><use href="#i-line"/></svg></div><div class="ht" style="left:62px">Data Mentah vs Data Bersih</div>
+        <div class="abs" id="eBanding" style="left:14px;right:14px;top:48px;bottom:6px;overflow:hidden"></div>
+      </div>
+    </div>
+
+    <!-- EDA distribusi -->
+    <div class="cpan" id="cp-eda1">
+      <div id="eHist"></div>
+      <div class="card" style="left:249px;top:723px;width:520px;height:197px">
+        <div class="hic"><svg><use href="#i-user"/></svg></div><div class="ht" style="left:66px">Komposisi Data Kategorik</div>
+        <div class="abs" id="eKat" style="left:0;right:0;top:56px;bottom:8px"></div>
+      </div>
+      <div class="card" style="left:782px;top:723px;width:450px;height:197px">
+        <div class="hic"><svg><use href="#i-gear"/></svg></div><div class="ht" style="left:66px">Jumlah Karyawan per Kelompok Posisi</div>
+        <div class="abs" id="ePos" style="left:0;right:0;top:54px;bottom:6px"></div>
+      </div>
+      <div class="card" style="left:1245px;top:723px;width:407px;height:197px">
+        <div class="hic"><svg><use href="#i-cal"/></svg></div><div class="ht" style="left:62px">Karyawan Masuk per Tahun (DOJ)</div>
+        <svg class="abs" id="eTahun" style="left:0;top:46px" width="407" height="148"></svg>
+      </div>
+    </div>
+
+    <!-- EDA hubungan -->
+    <div class="cpan" id="cp-eda2">
+      <div class="card" style="left:249px;top:513px;width:560px;height:197px">
+        <div class="hic"><svg><use href="#i-layers"/></svg></div><div class="ht" style="left:66px">Komposisi Status per Jenis Kontrak</div>
+        <div class="leg" id="eStKLeg" style="left:18px;top:48px;gap:12px"></div>
+        <div class="abs" id="eStK" style="left:0;right:0;top:84px;bottom:8px"></div>
+      </div>
+      <div class="card" style="left:822px;top:513px;width:410px;height:197px">
+        <div class="hic"><svg><use href="#i-chart"/></svg></div><div class="ht" style="left:62px">Tingkat Resign per Kelompok Usia</div>
+        <svg class="abs" id="eResUsia" style="left:0;top:46px" width="410" height="148"></svg>
+      </div>
+      <div class="card" style="left:1245px;top:513px;width:407px;height:197px">
+        <div class="hic"><svg><use href="#i-grp"/></svg></div><div class="ht" style="left:62px">Korelasi Spearman Variabel Numerik</div>
+        <svg class="abs" id="eKor" style="left:0;top:44px" width="407" height="150"></svg>
+      </div>
+      <div class="card" style="left:249px;top:723px;width:455px;height:197px">
+        <div class="hic"><svg><use href="#i-cal"/></svg></div><div class="ht" style="left:66px">Masa Kerja per Kelompok Status</div>
+        <svg class="abs" id="eMkSt" style="left:0;top:44px" width="455" height="150"></svg>
+      </div>
+      <div class="card" style="left:717px;top:723px;width:560px;height:197px">
+        <div class="hic"><svg><use href="#i-tag"/></svg></div><div class="ht" style="left:66px">Upah Setara Bulanan per Kelompok Posisi (Rp juta)</div>
+        <svg class="abs" id="eUpahPos" style="left:0;top:42px" width="560" height="152"></svg>
+      </div>
+      <div class="card" style="left:1290px;top:723px;width:362px;height:197px">
+        <div class="hic"><svg><use href="#i-bank"/></svg></div><div class="ht" style="left:62px">10 Klien Terbanyak</div>
+        <div class="abs" id="eKlien" style="left:0;right:0;top:50px;bottom:6px"></div>
+      </div>
+    </div>
 
     <!-- metode & rumus -->
     <div class="cpan" id="cp-rumus">
@@ -447,6 +520,16 @@ tr.click{cursor:pointer}
       <div class="card" style="left:822px;top:723px;width:830px;height:197px">
         <div class="hic"><svg><use href="#i-layers"/></svg></div><div class="ht" style="left:66px">Komposisi Fitur Kategorik per Klaster</div>
         <div id="cKom"></div>
+      </div>
+    </div>
+
+
+    <!-- fitur per klaster -->
+    <div class="cpan" id="cp-fitur">
+      <div id="eClBox"></div>
+      <div class="card" style="left:249px;top:723px;width:1403px;height:197px">
+        <div class="hic"><svg><use href="#i-gear"/></svg></div><div class="ht" style="left:66px">Sebaran Kelompok Posisi di Tiap Klaster (% karyawan dalam klaster)</div>
+        <svg class="abs" id="ePosCl" style="left:0;top:46px" width="1403" height="148"></svg>
       </div>
     </div>
 
@@ -689,7 +772,7 @@ const CC=["#1E6FE0","#F39C12","#14965A","#E0393E","#8E44AD","#16A2B8","#7F8C8D",
 const STC={"AKTIF":"#14965A","RESIGN":"#E0393E","KONTRAK BERAKHIR":"#F39C12","DIBERHENTIKAN":"#8E44AD","NON AKTIF":"#7F8C8D"};
 const d1=v=>Number(v).toFixed(1).replace(".",",");
 const dk=(v,n)=>Number(v).toFixed(n).replace(".",",");
-const CT=["tahap","rumus","k","profil","hasil"];let ctab=store.get("ctab","tahap");if(!CT.includes(ctab))ctab="tahap";
+const CT=["tahap","kual","eda1","eda2","rumus","k","profil","fitur","hasil"];let ctab=store.get("ctab","tahap");if(!CT.includes(ctab))ctab="tahap";
 function setCTab(t){ctab=CT.includes(t)?t:"tahap";store.set("ctab",ctab);
   document.querySelectorAll(".ctab").forEach(b=>b.classList.toggle("on",b.dataset.t===ctab));
   CT.forEach(x=>$("cp-"+x).hidden=x!==ctab||!C);}
@@ -760,10 +843,106 @@ const STEPS=[
   ["#14965A","Transformasi","Outlier & standardisasi","Outlier dicek dengan IQR lalu di-capping (usia 157, masa kerja 150, upah 4), kemudian z-score.","Skala fitur setara"],
   ["#F39C12","Pemodelan","Clustering K-Prototypes","4 fitur numerik + 5 fitur kategorik, k = 2 sampai 8 diuji dengan Elbow dan Silhouette.",""],
 ];
+
+/* ---- grafik tambahan: praproses & EDA ---- */
+const SHORT_ST={"AKTIF":"Aktif","RESIGN":"Resign","KONTRAK BERAKHIR":"Kontrak berakhir","DIBERHENTIKAN":"Diberhentikan","NON AKTIF":"Non aktif","BATAL / BELUM JOIN":"Batal join"};
+const STC6={...STC,"BATAL / BELUM JOIN":"#BDC3C7"};
+const SHORT_POS={"Produksi":"Produksi","Sales / SPG / BA":"Sales/SPG/BA","Gudang / Logistik":"Gudang/Logistik","Operator mesin":"Operator mesin","Helper":"Helper","Admin / Office":"Admin/Office","Teknisi / Maintenance":"Teknisi","Driver / Transport":"Driver","Packing":"Packing","Quality (QC / QA)":"QC/QA","Project / Supervisor":"Supervisor","Keamanan / Kebersihan":"Keamanan","Lainnya":"Lainnya"};
+function axisY(svg,box,lo,hi,fy,nt=4){const st=niceStep((hi-lo)/nt);const a=Math.floor(lo/st)*st,b=Math.ceil(hi/st)*st;const Y=v=>box.y1-(box.y1-box.y0)*(v-a)/(b-a);
+  for(let i=0;i<=Math.round((b-a)/st);i++){const v=a+i*st,y=Y(v);if(i>0)el("line",{x1:box.x0,x2:box.x1,y1:y,y2:y,stroke:"#E9EEF5"},svg);const t=el("text",{x:box.x0-7,y:y+4,"text-anchor":"end",class:"ax"},svg);t.textContent=fy(v);}
+  el("line",{x1:box.x0,x2:box.x0,y1:box.y0-4,y2:box.y1,stroke:"#C9D3E0"},svg);el("line",{x1:box.x0,x2:box.x1,y1:box.y1,y2:box.y1,stroke:"#C9D3E0"},svg);return Y;}
+/* boxplot vertikal: items=[{lb,b,c,tip}] */
+function vbox(svg,box,items,o={}){svg.innerHTML="";const lo=o.lo??Math.min(...items.map(i=>i.b.wlo)),hi=o.hi??Math.max(...items.map(i=>i.b.whi));
+  const Y=axisY(svg,box,lo,hi,o.fy||(v=>dk(v,0)));const n=items.length,gw=(box.x1-box.x0)/n,bw=Math.min(o.bw||40,gw*.55);
+  items.forEach((it,i)=>{const b=it.b,cx=box.x0+gw*(i+.5),c=it.c;const g=el("g",{},svg);
+    g.dataset.tip=`${esc(it.full||it.lb)}<br>Median <b>${dk(b.med,2)}</b> · Q1 ${dk(b.q1,2)} · Q3 ${dk(b.q3,2)}<br>Whisker ${dk(b.wlo,2)} – ${dk(b.whi,2)} · outlier ${fmt(b.out)} · n ${fmt(b.n)}`;
+    el("line",{x1:cx,x2:cx,y1:Y(b.whi),y2:Y(b.wlo),stroke:c,"stroke-width":1.6},g);
+    [b.whi,b.wlo].forEach(v=>el("line",{x1:cx-bw*.3,x2:cx+bw*.3,y1:Y(v),y2:Y(v),stroke:c,"stroke-width":1.6},g));
+    el("rect",{x:cx-bw/2,y:Y(b.q3),width:bw,height:Math.max(1.5,Y(b.q1)-Y(b.q3)),rx:3,fill:c,"fill-opacity":.28,stroke:c,"stroke-width":1.6},g);
+    el("line",{x1:cx-bw/2,x2:cx+bw/2,y1:Y(b.med),y2:Y(b.med),stroke:"#0B1F4D","stroke-width":2.4},g);
+    if(b.out&&o.outlbl!==false){const t=el("text",{x:cx,y:Y(b.whi)-6,"text-anchor":"middle",style:"font:600 10.5px var(--f);fill:#B42326"},svg);t.textContent=`+${fmt(b.out)}`;}
+    const ly=box.y1+15+(o.stagger&&i%2?14:0);
+    const t=el("text",{x:cx,y:ly,"text-anchor":o.rot?"end":"middle",class:"ax",style:o.lfs?`font-size:${o.lfs}px`:"",transform:o.rot?`rotate(-${o.rot} ${cx} ${ly})`:""},svg);t.textContent=it.lb;});}
+/* boxplot horizontal per variabel, masing-masing dengan skala sendiri */
+function hboxIQR(svg,E){svg.innerHTML="";const x0=170,x1=700,step=34;
+  E.out.forEach((b,i)=>{const y=12+i*step,mn=Math.min(b.min,b.lo),mx=Math.max(b.max,b.hi),X=v=>x0+(x1-x0)*(v-mn)/(mx-mn||1);
+    const lb=el("text",{x:18,y:y+5,class:"xl",style:"font-size:12.5px"},svg);lb.textContent=["Usia (tahun)","Masa kerja (tahun)","Upah (Rp juta/bln)","Durasi kontrak (bln)"][i];
+    [[mn,"start",x0],[mx,"end",x1]].forEach(([v,an,xx])=>{const tt=el("text",{x:xx,y:y+17,"text-anchor":an,style:"font:500 9.5px var(--f);fill:#8A94A8"},svg);tt.textContent=dk(v,1);});
+    el("line",{x1:x0,x2:x1,y1:y,y2:y,stroke:"#EEF2F7","stroke-width":8,"stroke-linecap":"round"},svg);
+    el("line",{x1:X(b.wlo),x2:X(b.whi),y1:y,y2:y,stroke:"#1E6FE0","stroke-width":1.6},svg);
+    el("rect",{x:X(b.q1),y:y-8,width:Math.max(2,X(b.q3)-X(b.q1)),height:16,rx:3,fill:"#1E6FE0","fill-opacity":.25,stroke:"#1E6FE0"},svg);
+    el("line",{x1:X(b.med),x2:X(b.med),y1:y-8,y2:y+8,stroke:"#0B1F4D","stroke-width":2.4},svg);
+    [b.lo,b.hi].forEach(v=>{if(v>=mn&&v<=mx)el("line",{x1:X(v),x2:X(v),y1:y-12,y2:y+12,stroke:"#E0393E","stroke-width":1.6,"stroke-dasharray":"3 2"},svg);});
+    if(b.max>b.hi)el("circle",{cx:X(b.max),cy:y,r:3.5,fill:"#E0393E"},svg);
+    const r=el("rect",{x:x0-4,y:y-14,width:x1-x0+8,height:28,fill:"transparent"},svg);
+    r.dataset.tip=`${E.num[i]}<br>Q1 ${dk(b.q1,2)} · median ${dk(b.med,2)} · Q3 ${dk(b.q3,2)}<br>Batas IQR ${dk(b.lo,2)} s.d. ${dk(b.hi,2)}<br>Min ${dk(b.min,2)} · maks ${dk(b.max,2)}`;
+    const t=el("text",{x:716,y:y+5,style:`font:700 12.5px var(--f);fill:${b.out?"#B42326":"#14965A"}`},svg);t.textContent=b.out?`${fmt(b.out)} outlier`:"tidak ada";});}
+/* histogram */
+function histo(svg,box,h,c,lbl){svg.innerHTML="";const mx=Math.max(...h.c);const Y=axisY(svg,box,0,mx,v=>fmt(v),3);
+  const a=h.e[0],b=h.e[h.e.length-1],X=v=>box.x0+(box.x1-box.x0)*(v-a)/(b-a);
+  h.c.forEach((v,i)=>{const r=el("rect",{x:X(h.e[i])+.5,y:Y(v),width:Math.max(1,X(h.e[i+1])-X(h.e[i])-1),height:box.y1-Y(v),fill:c,"fill-opacity":.8},svg);r.dataset.tip=`${dk(h.e[i],1)} – ${dk(h.e[i+1],1)}: <b>${fmt(v)}</b> karyawan`;});
+  const st=niceStep((b-a)/5);for(let v=Math.ceil(a/st)*st;v<=b+1e-9;v+=st){const t=el("text",{x:X(v),y:box.y1+15,"text-anchor":"middle",class:"ax"},svg);t.textContent=dk(v,st<1?1:0);}
+  const mxp=X(h.med);el("line",{x1:mxp,x2:mxp,y1:box.y0,y2:box.y1,stroke:"#0B1F4D","stroke-width":1.4,"stroke-dasharray":"4 3"},svg);
+  const t=el("text",{x:mxp+5,y:box.y0+9,style:"font:700 11.5px var(--f);fill:#0B1F4D"},svg);t.textContent="median "+dk(h.med,1);}
+/* batang vertikal sederhana */
+function vbars(svg,box,labels,vals,o){svg.innerHTML="";const Y=axisY(svg,box,0,Math.max(...vals)*1.15,o.fy,o.nt||3);const gw=(box.x1-box.x0)/labels.length,bw=Math.min(o.bw||36,gw*.7);
+  labels.forEach((lb,i)=>{const cx=box.x0+gw*(i+.5),v=vals[i],y=Y(v);const r=el("rect",{x:cx-bw/2,y,width:bw,height:box.y1-y,rx:3,fill:o.c},svg);r.dataset.tip=`${esc(o.tipLb?o.tipLb(i):lb)}: <b>${o.fv(v)}</b>`;
+    if(o.vlab!==false){const t=el("text",{x:cx,y:y-4,"text-anchor":"middle",class:"vl",style:`font-size:${o.vfs||12}px`},svg);t.textContent=o.fv(v);}
+    const t=el("text",{x:cx,y:box.y1+15,"text-anchor":"middle",class:"ax"},svg);t.textContent=lb;});}
+/* baris batang horizontal */
+function hrows(items,o){const mx=Math.max(...items.map(i=>i[1]));return items.map((it,i)=>`<div class="cbar" style="top:${(o.top||0)+i*o.step}px;left:${o.left||0}px;right:auto;width:${o.w}px" data-tip="${esc(it[0])}: <b>${fmt(it[1])}</b> (${pc(it[1],o.tot,1)}%)"><span class="nm" style="left:${o.nx||16}px;width:${o.tx-(o.nx||16)-8}px;overflow:hidden;text-overflow:ellipsis;font-size:${o.fs||12.5}px;font-weight:500">${esc(o.lab?o.lab(it[0]):it[0])}</span><span class="trk" style="left:${o.tx}px;width:${o.tw}px;height:11px"><i style="width:${it[1]/mx*100}%;background:${o.c}"></i></span><b class="num" style="left:${o.tx+o.tw+8}px;font-size:12.5px">${fmt(it[1])}</b></div>`).join("");}
+/* heatmap: rows x cols */
+function heat(svg,rows,cols,vals,o){svg.innerHTML="";const {x0,y0,cw,ch}=o;
+  cols.forEach((c,j)=>{const t=el("text",{x:x0+cw*j+cw/2,y:y0-7,"text-anchor":"middle",class:"ax",style:"font-size:11.5px"},svg);t.textContent=c;});
+  rows.forEach((r,i)=>{const t=el("text",{x:x0-8,y:y0+ch*i+ch/2+4,"text-anchor":"end",class:"xl",style:"font-size:12.5px"},svg);t.textContent=r;
+    vals[i].forEach((v,j)=>{const [fill,dark]=o.color(v);const rc=el("rect",{x:x0+cw*j+1,y:y0+ch*i+1,width:cw-2,height:ch-2,rx:3,fill},svg);rc.dataset.tip=o.tip(i,j,v);
+      const tx=el("text",{x:x0+cw*j+cw/2,y:y0+ch*i+ch/2+4.5,"text-anchor":"middle",style:`font:700 12.5px var(--f);fill:${dark?"#fff":"#14234A"}`},svg);tx.textContent=o.fv(v);});});}
+const mix=(rgb,a)=>`rgb(${rgb.map(c=>Math.round(255-(255-c)*a)).join(",")})`;
+
+function renderEDA(){const E=C.eda;if(!E)return;
+  /* kualitas data */
+  const top=E.kual.slice(0,10),rest=E.kual.slice(10),mxk=Math.max(...E.kual.map(k=>k[1]));
+  const rowsK=[...top,...(rest.length?[[`${rest.length} kolom lain`,Math.max(...rest.map(r=>r[1])),rest.reduce((a,r)=>a+r[2],0),true]]:[])];
+  $("eKosong").innerHTML=rowsK.map((k,i)=>`<div class="cbar" style="top:${i*28}px" data-tip="${esc(k[0])}: <b>${k[3]?"masing-masing ≤ "+d1(k[1])+"%":fmt(k[2])+" sel kosong ("+dk(k[1],2)+"%)"}</b>"><span class="nm" style="left:20px;width:150px;overflow:hidden;text-overflow:ellipsis;font-weight:${k[3]?500:600};color:${k[3]?"#5E6B85":"#14234A"}">${esc(k[0])}</span><span class="trk" style="left:178px;width:290px;height:14px"><i style="width:${Math.max(.6,k[1]/mxk*100)}%;background:${k[1]>10?"#E0393E":k[1]>1?"#F39C12":"#1E6FE0"}"></i></span><b class="num" style="left:478px;font-size:13px">${k[3]?"≤ "+d1(k[1]):d1(k[1])}%</b></div>`).join("")+
+    `<div style="position:absolute;left:20px;right:16px;bottom:0;font:500 12px/1.4 var(--f);color:#5E6B85">${E.kual.length} dari ${E.nkol} kolom memiliki nilai kosong. Merah &gt; 10%, oranye 1–10%, biru &lt; 1%.</div>`;
+  hboxIQR($("eOutlier"),E);
+  $("eVal").innerHTML=`<table class="ctb ckp2"><tbody>${C.val.map(v=>`<tr><td style="white-space:normal">${esc(v[0])}</td><td class="r num"><b>${fmt(v[1])}</b></td></tr>`).join("")}</tbody></table>`;
+  const BD=[["Jumlah baris","4,402","4,402"],["Jumlah kolom","31","32"],["Kategori status","33","6"],["Kategori posisi","542","13"],["Variasi kota","121","99"],["Satuan upah","campuran","setara bulanan"]];
+  $("eBanding").innerHTML=`<table class="ctb ckp2"><thead><tr><th></th><th class="r">Mentah</th><th class="r">Bersih</th></tr></thead><tbody>${BD.map(r=>`<tr><td>${r[0]}</td><td class="r num">${r[1]}</td><td class="r num"><b>${r[2]}</b></td></tr>`).join("")}</tbody></table>`;
+  /* EDA distribusi */
+  const HL=[249,603,957,1311],HC=["#1E6FE0","#F39C12","#14965A","#E0393E"];
+  $("eHist").innerHTML=E.hist.map((h,i)=>`<div class="card" style="left:${HL[i]}px;top:513px;width:341px;height:197px"><div class="hic"><svg><use href="#i-chart"/></svg></div><div class="ht" style="left:62px;font-size:15.5px">${E.num[i]}</div><svg class="abs" id="eH${i}" style="left:0;top:46px" width="341" height="148"></svg></div>`).join("");
+  E.hist.forEach((h,i)=>histo($("eH"+i),{x0:50,x1:326,y0:14,y1:126},h,HC[i]));
+  const KC=["#1E6FE0","#F39C12","#14965A","#8E44AD"];
+  $("eKat").innerHTML=E.kat.map((g,i)=>{const tot=g[1].reduce((a,x)=>a+x[1],0);return `<div class="cbar" style="top:${i*31}px"><span class="nm" style="left:18px;font-size:12.5px">${g[0]}</span></div>`+stackBar(g[1].map((x,j)=>({v:x[1]/tot*100,c:KC[j%4],tip:`${esc(x[0])}: <b>${fmt(x[1])}</b> (${pc(x[1],tot,1)}%)`})),i*31,150,350,20).replace(/>(\d+)%</g,(m,p)=>m);}).join("")+
+    `<div style="position:absolute;left:150px;bottom:2px;font:500 11.5px var(--f);color:#5E6B85">Arahkan kursor ke batang untuk melihat nama kategori</div>`;
+  // label kategori di dalam batang
+  $("eKat").querySelectorAll(".trk").forEach((tr,i)=>{const g=E.kat[i],tot=g[1].reduce((a,x)=>a+x[1],0);tr.querySelectorAll("i").forEach((seg,j)=>{const p=g[1][j][1]/tot*100;seg.textContent=p>=22?`${g[1][j][0]} ${Math.round(p)}%`:p>=7?Math.round(p)+"%":"";});});
+  const posTot=E.pos.reduce((a,x)=>a+x[1],0),half=Math.ceil(E.pos.length/2);
+  $("ePos").innerHTML=hrows(E.pos.slice(0,half),{step:19,w:225,tx:118,tw:62,c:"#1E6FE0",tot:posTot,lab:x=>SHORT_POS[x]||x,fs:12})+hrows(E.pos.slice(half),{step:19,left:225,w:225,tx:118,tw:62,c:"#1E6FE0",tot:posTot,lab:x=>SHORT_POS[x]||x,fs:12});
+  vbars($("eTahun"),{x0:46,x1:394,y0:16,y1:126},E.tahun.map(t=>"'"+String(t[0]).slice(2)),E.tahun.map(t=>t[1]),{c:"url(#gBlueV)",fy:v=>fmt(v),fv:v=>fmt(v),bw:18,vfs:9.5,tipLb:i=>"Tahun "+E.tahun[i][0]});
+  /* EDA hubungan */
+  $("eStKLeg").innerHTML=E.st6.map(s=>`<span><i style="background:${STC6[s]}"></i>${SHORT_ST[s]}</span>`).join("");
+  $("eStK").innerHTML=E.st_kontrak.map((k,i)=>`<div class="cbar" style="top:${i*40}px"><span class="nm" style="left:20px">${k[0]}</span></div>`+stackBar(k[1].map((v,j)=>({v,c:STC6[E.st6[j]],tip:`${k[0]} · ${SHORT_ST[E.st6[j]]}: <b>${d1(v)}%</b>`})),i*40,80,460,22)).join("");
+  vbars($("eResUsia"),{x0:46,x1:396,y0:16,y1:126},E.res_usia.map(r=>r[0]),E.res_usia.map(r=>r[1]),{c:"#E0393E",fy:v=>dk(v,0)+"%",fv:v=>d1(v)+"%",bw:52,tipLb:i=>"Usia "+E.res_usia[i][0]+" tahun · resign"});
+  const KL=["Usia","Masa kerja","Upah","Durasi"];
+  heat($("eKor"),KL,KL,E.corr,{x0:120,y0:22,cw:68,ch:30,fv:v=>dk(v,2),color:v=>[v>=0?mix([224,57,62],Math.abs(v)):mix([30,111,224],Math.abs(v)),Math.abs(v)>.55],tip:(i,j,v)=>`${KL[i]} – ${KL[j]}: <b>${dk(v,2)}</b>`});
+  vbox($("eMkSt"),{x0:44,x1:442,y0:18,y1:110},E.mk_status.map(m=>({lb:SHORT_ST[m[0]],full:m[0],b:m[1],c:STC6[m[0]]})),{fy:v=>dk(v,0),bw:34,stagger:true,lfs:11.5});
+  vbox($("eUpahPos"),{x0:40,x1:548,y0:14,y1:110},E.upah_pos.map(m=>({lb:SHORT_POS[m[0]]||m[0],full:m[0],b:m[1],c:"#16A2B8"})),{fy:v=>dk(v,0),bw:22,stagger:true,lfs:10.5,outlbl:false});
+  const kTot=E.klien.reduce((a,x)=>a+x[1],0);
+  $("eKlien").innerHTML=hrows(E.klien,{step:14,w:362,tx:168,tw:118,c:"#14965A",tot:kTot,lab:x=>short(x),fs:11.5}).replace(/height:11px/g,"height:9px");
+  /* fitur per klaster */
+  $("eClBox").innerHTML=E.num.map((n,i)=>`<div class="card" style="left:${HL[i]}px;top:513px;width:341px;height:197px"><div class="hic"><svg><use href="#i-bars"/></svg></div><div class="ht" style="left:62px;font-size:15.5px">${n}</div><svg class="abs" id="eCB${i}" style="left:0;top:46px" width="341" height="148"></svg></div>`).join("");
+  E.cl_box.forEach((bs,i)=>vbox($("eCB"+i),{x0:46,x1:330,y0:16,y1:124},bs.map((b,k)=>({lb:"Klaster "+C.cl[k].id,full:"Klaster "+C.cl[k].id+" · "+C.cl[k].nama,b,c:CC[k]})),{fy:v=>dk(v,0),bw:38}));
+  const PC=E.pos_cl.map(p=>SHORT_POS[p[0]]||p[0]),PV=C.cl.map((c,k)=>E.pos_cl.map(p=>p[1][k])),mxp=Math.max(...PV.flat());
+  heat($("ePosCl"),C.cl.map(c=>"Klaster "+c.id),PC,PV,{x0:96,y0:24,cw:100,ch:29,fv:v=>Math.round(v),color:v=>[mix([30,111,224],v/mxp),v/mxp>.55],tip:(i,j,v)=>`Klaster ${C.cl[i].id} · ${esc(E.pos_cl[j][0])}: <b>${d1(v)}%</b>`});
+}
+
 function renderCluster(){
   $("cNone").style.display=C?"none":"block";setCTab(ctab);if(!C)return;
-  $("cSub").textContent=`K-Prototypes · k = ${C.kp} · ${fmt(C.n)} karyawan`;$("cSub").dataset.tip="Dihitung dari seluruh data, tidak terpengaruh filter periode dan klien";
+  $("cTitle").dataset.tip=`K-Prototypes · k = ${C.kp} · ${fmt(C.n)} karyawan<br>Dihitung dari seluruh data, tidak terpengaruh filter periode dan klien`;
   $("cGamma").textContent=String(parseFloat(C.gamma)).replace(".",",");
+  renderEDA();
   /* tahapan */
   const L=[249,532,815,1098,1381];
   STEPS[9][4]=`${fmt(C.n)} karyawan → ${C.kp} klaster`;
